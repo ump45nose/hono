@@ -46,6 +46,14 @@ describe('Resolve trailing slash', () => {
       expect(loc.searchParams.get('exampleParam')).toBe('1')
     })
 
+    it('should strip multiple trailing slashes in a single redirect', async () => {
+      const resp = await app.request('/the/example/endpoint/without/trailing/slash///')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/the/example/endpoint/without/trailing/slash')
+    })
+
     it('should handle HEAD request for root path correctly', async () => {
       const resp = await app.request('/', { method: 'HEAD' })
 
@@ -113,6 +121,14 @@ describe('Resolve trailing slash', () => {
       const loc = new URL(resp.headers.get('location')!)
 
       expect(resp).not.toBeNull()
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/my-path/something/else')
+    })
+
+    it('should strip multiple trailing slashes in a single redirect', async () => {
+      const resp = await app.request('/my-path/something/else///')
+      const loc = new URL(resp.headers.get('location')!)
+
       expect(resp.status).toBe(301)
       expect(loc.pathname).toBe('/my-path/something/else')
     })

@@ -50,7 +50,7 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
         c.req.path.at(-1) === '/'
       ) {
         const url = new URL(c.req.url)
-        url.pathname = url.pathname.substring(0, url.pathname.length - 1)
+        url.pathname = url.pathname.replace(/\/+$/, '') || '/'
 
         return c.redirect(url.toString(), 301)
       }
@@ -66,7 +66,7 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
       c.req.path.at(-1) === '/'
     ) {
       const url = new URL(c.req.url)
-      url.pathname = url.pathname.substring(0, url.pathname.length - 1)
+      url.pathname = url.pathname.replace(/\/+$/, '') || '/'
 
       c.res = c.redirect(url.toString(), 301)
     }
