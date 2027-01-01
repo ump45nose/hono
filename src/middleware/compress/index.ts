@@ -121,10 +121,15 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
     }
 
     // Compress the response. A HEAD response carries the same headers without the body.
-    ctx.res =
-      ctx.req.method === 'HEAD'
-        ? new Response(null, ctx.res)
-        : new Response(ctx.res.body.pipeThrough(new CompressionStream(encoding)), ctx.res)
+    if (ctx.req.method === 'HEAD') {
+      // The body is dropped for HEAD, so cancel the stream we are not going to read.
+      // Core HEAD dispatch cancels it after the handler returns, but now that we replace
+      // the response it would lose the reference to the original body.
+      ctx.res.body.cancel().catch(() => {})
+      ctx.res = new Response(null, ctx.res)
+    } else {
+      ctx.res = new Response(ctx.res.body.pipeThrough(new CompressionStream(encoding)), ctx.res)
+    }
     ctx.res.headers.delete('Content-Length')
     ctx.res.headers.set('Content-Encoding', encoding)
 

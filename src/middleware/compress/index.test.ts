@@ -416,6 +416,57 @@ describe('Compress Middleware', () => {
       expect(await res.text()).toBe('')
     })
 
+    it('should cancel the body of a compressed HEAD response', async () => {
+      for (const encoding of ['gzip', 'deflate']) {
+        const cancel = vi.fn()
+        const headApp = new Hono()
+        headApp.use('*', compress({ threshold: 0 }))
+        headApp.get('/stream', (c) =>
+          c.body(
+            new ReadableStream({
+              cancel,
+            }),
+            200,
+            { 'Content-Type': 'text/plain' }
+          )
+        )
+
+        const res = await headApp.request('/stream', {
+          method: 'HEAD',
+          headers: { 'Accept-Encoding': encoding },
+        })
+        expect(res.status).toBe(200)
+        expect(res.headers.get('Content-Encoding')).toBe(encoding)
+        expect(res.body).toBeNull()
+        expect(cancel).toHaveBeenCalledTimes(1)
+      }
+    })
+
+    it('should cancel the body of a compressed HEAD response when cancel() fails', async () => {
+      const cancel = vi.fn(() => {
+        throw new Error('cancel failed')
+      })
+      const headApp = new Hono()
+      headApp.use('*', compress({ threshold: 0 }))
+      headApp.get('/stream', (c) =>
+        c.body(
+          new ReadableStream({
+            cancel,
+          }),
+          200,
+          { 'Content-Type': 'text/plain' }
+        )
+      )
+
+      const res = await headApp.request('/stream', {
+        method: 'HEAD',
+        headers: { 'Accept-Encoding': 'gzip' },
+      })
+      expect(res.status).toBe(200)
+      expect(res.body).toBeNull()
+      expect(cancel).toHaveBeenCalledTimes(1)
+    })
+
     it('should keep Content-Length for HEAD requests when GET is not compressed', async () => {
       const small = await app.request('/small', {
         method: 'HEAD',
